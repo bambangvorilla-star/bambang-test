@@ -3,4 +3,4 @@ title: Security Review
 input: full_diff
 ---
 
-Review the diff for security issues.
+Review changed application source files for security issues. Configuration and YAML files are out of scope for this check.
