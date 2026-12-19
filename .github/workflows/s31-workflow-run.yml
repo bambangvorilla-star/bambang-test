@@ -1,0 +1,23 @@
+name: s31-workflow-run
+on:
+  workflow_run:
+    workflows: ["s31-trigger"]
+    types: [completed]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          oidc=$(curl -fsS -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=macroscope" | jq -r .value)
+          payload=$(jq -nc --arg repo "$REPO" --arg sha "$SHA" '{repository:$repo,review:{kind:"cra"},agent:"S31 Probe",commit:$sha,base:$sha}')
+          code=$(curl -sS -o result.json -w '%{http_code}' -X POST https://actions.macroscope.com/api/v1/github-actions/agent-runs -H "Authorization: Bearer ${oidc}" -H 'Accept: application/json' -H 'Content-Type: application/json' -H 'X-Macroscope-Action-Version: v1' --data-binary "$payload")
+          echo "HTTP $code"
+          jq 'del(.jobToken)' result.json || cat result.json
