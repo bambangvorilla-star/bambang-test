@@ -1,0 +1,8 @@
+name: s31-trigger
+on:
+  workflow_dispatch:
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo s31-trigger
